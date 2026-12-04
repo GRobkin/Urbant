@@ -1,139 +1,104 @@
 <script lang="ts">
-	import type { PageProps } from './$types';
-	import TarjetaCasa from '#lib/components/TarjetaCasa.svelte';
-	import { etiquetaTipo, pluralTipo } from '#lib/formato.ts';
-	import type { TipoInmueble } from '#lib/types.ts';
-	import { DEPARTAMENTOS } from '#lib/uruguay.ts';
+	import { fotoEnTamano } from '#lib/formato.ts';
+	import Filtros from '#lib/components/ui/Filtros.svelte';
+	import Capa from '#lib/components/ui/Capa.svelte';
 
-	const tipos = Object.entries(etiquetaTipo) as [TipoInmueble, string][];
-
-	let { data }: PageProps = $props();
-
-	let hayFiltros = $derived(Object.values(data.filtros).some((v) => v !== undefined));
-
-	// Ej.: 'Apartamentos en venta', 'Propiedades en venta y alquiler'
-	let titulo = $derived(
-		(data.filtros.tipo ? pluralTipo[data.filtros.tipo] : 'Propiedades') +
-			(data.filtros.operacion === 'venta'
-				? ' en venta'
-				: data.filtros.operacion === 'alquiler'
-					? ' en alquiler'
-					: ' en venta y alquiler')
-	);
+	let { data } = $props();
 </script>
 
 <svelte:head>
-	<title>{titulo} · Urbant</title>
+	<title>Catálogo · Urbant</title>
 </svelte:head>
 
-<section class="border-b border-borde bg-white">
-	<div class="contenedor py-10">
-		<h1 class="font-serif text-4xl text-marca sm:text-5xl">
-			{titulo}{data.filtros.departamento ? ` en ${data.filtros.departamento}` : ' en todo Uruguay'}
-		</h1>
-		<p class="mt-2 text-texto-suave">
-			{data.casas.length}
-			{data.casas.length === 1 ? 'propiedad encontrada' : 'propiedades encontradas'}
-		</p>
-
-		<!-- Los filtros viajan por GET en la URL y los procesa la función load -->
-		<form method="GET" class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-7 lg:items-end">
-			<label>
-				<span class="etiqueta-campo">Tipo</span>
-				<select name="tipo" class="mt-1.5 w-full">
-					<option value="">Todos</option>
-					{#each tipos as [valor, texto] (valor)}
-						<option value={valor} selected={data.filtros.tipo === valor}>{texto}</option>
-					{/each}
-				</select>
-			</label>
-			<label>
-				<span class="etiqueta-campo">Operación</span>
-				<select name="operacion" class="mt-1.5 w-full">
-					<option value="">Todas</option>
-					<option value="venta" selected={data.filtros.operacion === 'venta'}>Venta</option>
-					<option value="alquiler" selected={data.filtros.operacion === 'alquiler'}>
-						Alquiler
-					</option>
-				</select>
-			</label>
-			<label>
-				<span class="etiqueta-campo">Departamento</span>
-				<select name="departamento" class="mt-1.5 w-full">
-					<option value="">Todo Uruguay</option>
-					{#each DEPARTAMENTOS as d (d)}
-						<option value={d} selected={data.filtros.departamento === d}>{d}</option>
-					{/each}
-				</select>
-			</label>
-			<label>
-				<span class="etiqueta-campo">Precio desde</span>
-				<input
-					type="number"
-					name="precioMin"
-					min="0"
-					placeholder="US$"
-					value={data.filtros.precioMin ?? ''}
-					class="mt-1.5 w-full"
+<div class="filtro">
+	<Filtros filtros={data.filtros} />
+</div>
+<div class="lista">
+	{#each data.casas as c, i (c.id)}
+		<a class="pieza" href="/catalogo/{c.id}">
+			<div class="foto">
+				<img
+					src={fotoEnTamano(c.foto, 1600)}
+					alt="Foto de {c.direccion}"
+					loading={i < 3 ? 'eager' : 'lazy'}
 				/>
-			</label>
-			<label>
-				<span class="etiqueta-campo">Precio hasta</span>
-				<input
-					type="number"
-					name="precioMax"
-					min="0"
-					placeholder="US$"
-					value={data.filtros.precioMax ?? ''}
-					class="mt-1.5 w-full"
-				/>
-			</label>
-			<label>
-				<span class="etiqueta-campo">Dormitorios</span>
-				<select name="dormitorios" class="mt-1.5 w-full">
-					<option value="">Cualquiera</option>
-					{#each [1, 2, 3, 4] as n (n)}
-						<option value={n} selected={data.filtros.dormitorios === n}>{n} o más</option>
-					{/each}
-				</select>
-			</label>
-			<button class="boton">Buscar</button>
-
-			<div class="flex flex-wrap items-center gap-6 sm:col-span-2 lg:col-span-7">
-				<label class="flex cursor-pointer items-center gap-2 text-sm font-semibold">
-					<input
-						type="checkbox"
-						name="garaje"
-						value="si"
-						checked={data.filtros.conGaraje}
-						class="size-5 rounded text-marca"
-					/>
-					Solo con garaje
-				</label>
-				{#if hayFiltros}
-					<a href="/catalogo" class="text-sm font-semibold text-marca-claro hover:underline">
-						Quitar filtros
-					</a>
-				{/if}
+				<Capa casa={c} grande={data.casas.length === 1} />
 			</div>
-		</form>
-	</div>
-</section>
-
-<section class="contenedor pt-10" aria-label="Resultados">
-	{#if data.casas.length > 0}
-		<ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-			{#each data.casas as casa (casa.id)}
-				<li><TarjetaCasa {casa} /></li>
-			{/each}
-		</ul>
+		</a>
 	{:else}
-		<div class="tarjeta px-8 py-16 text-center">
-			<p class="font-serif text-3xl text-marca">Ninguna propiedad coincide con esta búsqueda</p>
-			<p class="mx-auto mt-3 max-w-md text-texto-suave">
-				Prueba ampliar el rango de precio, elegir otro departamento o quitar el filtro de garaje.
-			</p>
-			<a href="/catalogo" class="boton mt-8">Ver todas las propiedades</a>
+		<div class="vacio">
+			<p>No hay propiedades con esos filtros.</p>
+			<a class="accion principal" href="/catalogo">Quitar filtros</a>
 		</div>
-	{/if}
-</section>
+	{/each}
+</div>
+
+<style>
+	.filtro {
+		padding: 1.5rem var(--margen);
+	}
+	.lista {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+		padding: 0 var(--margen) 5rem;
+	}
+	.foto {
+		position: relative;
+		overflow: hidden;
+		height: 26rem;
+		border-radius: 3px;
+	}
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: scale 0.8s cubic-bezier(0.2, 0.7, 0.1, 1);
+	}
+	.pieza:hover img {
+		scale: 1.04;
+	}
+	@media (min-width: 60rem) {
+		.lista {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		/* Con cantidad impar, la primera ocupa el ancho y no queda un hueco */
+		.pieza:first-child:nth-last-child(odd) {
+			grid-column: 1 / -1;
+		}
+		.pieza:first-child:nth-last-child(odd):not(:only-child) .foto {
+			height: max(24rem, 60svh);
+		}
+	}
+	/* Un solo resultado llena la pantalla */
+	.pieza:only-child .foto {
+		height: max(26rem, calc(100svh - var(--cabecera) - 11.5rem));
+	}
+	.lista:has(> .pieza:only-child) {
+		padding-bottom: 1.5rem;
+	}
+	@media (min-width: 96rem) {
+		.pieza:only-child .foto {
+			height: max(26rem, calc(100svh - var(--cabecera) - 7.5rem));
+		}
+	}
+	.vacio {
+		grid-column: 1 / -1;
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: 2rem;
+		min-height: 55svh;
+		text-align: center;
+	}
+	.vacio p {
+		max-width: 18ch;
+		font-family: var(--font-serif);
+		font-size: clamp(2rem, 4vw, 3.25rem);
+		line-height: 1.15;
+		text-wrap: balance;
+	}
+	.vacio a {
+		justify-self: center;
+	}
+</style>

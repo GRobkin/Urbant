@@ -1,7 +1,13 @@
 import { fail } from '@sveltejs/kit';
-import type { Actions } from './$types';
+import type { Actions, PageServerLoad } from './$types';
+import { listarCasas } from '#lib/server/datos.ts';
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// La foto que acompaña al formulario sale del catálogo
+export const load: PageServerLoad = async () => ({
+	casas: (await listarCasas()).filter((c) => c.estado === 'disponible')
+});
 
 // POST /login  →  por ahora solo valida los campos.
 // El inicio de sesión real (Supabase Auth) se conecta en la próxima etapa.
