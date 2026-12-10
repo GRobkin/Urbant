@@ -14,7 +14,9 @@
 	let { casa }: { casa: Casa } = $props();
 </script>
 
-<article class="flex h-full flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-borde">
+<article
+	class="relative flex h-full flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-borde focus-within:ring-2 focus-within:ring-marca-claro hover:ring-marca-claro"
+>
 	<div class="relative aspect-[4/3] overflow-hidden bg-marca-suave">
 		<img
 			src={fotoEnTamano(casa.foto, 720)}
@@ -43,7 +45,10 @@
 				<span class="font-sans text-sm text-texto-suave">por mes</span>
 			{/if}
 		</p>
-		<p class="mt-2 font-semibold">{casa.direccion}</p>
+		<p class="mt-2 font-semibold">
+			<!-- El enlace cubre toda la tarjeta -->
+			<a href="/catalogo/{casa.id}" class="after:absolute after:inset-0">{casa.direccion}</a>
+		</p>
 		<p class="mt-0.5 flex items-center gap-1 text-sm text-texto-suave">
 			<Icono nombre="ubicacion" class="size-4" />
 			{ubicacion(casa.ciudad, casa.departamento)}

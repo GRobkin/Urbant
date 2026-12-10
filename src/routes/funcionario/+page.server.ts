@@ -1,24 +1,21 @@
-import { error, fail } from '@sveltejs/kit';
-import { dev } from '$app/env';
+import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import {
 	actualizarCasa,
 	aprobarSolicitud,
 	eliminarCasa,
+	eliminarSolicitud,
 	listarCasas,
 	listarSolicitudes,
 	rechazarSolicitud
 } from '#lib/server/datos.ts';
+import { soloEnDesarrollo } from '#lib/server/acceso.ts';
+import { urlDeFoto } from '#lib/formato.ts';
 import type { EstadoCasa, EstadoSolicitud } from '#lib/types.ts';
 
 const ESTADOS_SOLICITUD: EstadoSolicitud[] = ['pendiente', 'aprobada', 'rechazada'];
 const ESTADOS_CASA: EstadoCasa[] = ['disponible', 'reservado', 'vendido'];
-
-// Sin autenticación todavía: el área solo existe en desarrollo local.
-// Se reemplaza por el control de rol cuando se conecte el inicio de sesión.
-function soloEnDesarrollo() {
-	if (!dev) error(404, 'Not found');
-}
+const FOTO_INVALIDA = 'La foto debe ser una dirección que empiece con https://';
 
 export const load: PageServerLoad = async ({ url }) => {
 	soloEnDesarrollo();
@@ -40,8 +37,11 @@ const resultado = (ok: boolean, mensaje: string) =>
 
 export const actions = {
 	aprobar: async ({ request }) => {
-		const { id } = await leer(request);
-		return resultado(await aprobarSolicitud(id), 'Solicitud aprobada y publicada.');
+		const { id, texto } = await leer(request);
+		// La foto es opcional al aprobar
+		const foto = texto('foto') ? urlDeFoto(texto('foto')) : undefined;
+		if (foto === null) return fail(400, { error: FOTO_INVALIDA });
+		return resultado(await aprobarSolicitud(id, foto), 'Solicitud aprobada y publicada.');
 	},
 	rechazar: async ({ request }) => {
 		const { id, texto } = await leer(request);
@@ -55,6 +55,8 @@ export const actions = {
 		const precio = Number(texto('precio'));
 		const estado = ESTADOS_CASA.find((e) => e === texto('estado'));
 		const descripcion = texto('descripcion');
+		const foto = urlDeFoto(texto('foto'));
+		if (!foto) return fail(400, { error: FOTO_INVALIDA });
 		if (
 			!Number.isFinite(precio) ||
 			precio < 1 ||
@@ -64,9 +66,13 @@ export const actions = {
 		)
 			return fail(400, { error: 'Revisa el precio, el estado y la descripción (mínimo 20).' });
 		return resultado(
-			await actualizarCasa(id, { precio, estado, descripcion }),
+			await actualizarCasa(id, { precio, estado, descripcion, foto }),
 			'Inmueble actualizado.'
 		);
+	},
+	eliminarSolicitud: async ({ request }) => {
+		const { id } = await leer(request);
+		return resultado(await eliminarSolicitud(id), 'Solicitud eliminada.');
 	},
 	eliminar: async ({ request }) => {
 		const { id } = await leer(request);
