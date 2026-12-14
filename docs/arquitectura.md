@@ -49,7 +49,7 @@ sequenceDiagram
   A->>A: Valida los campos
   A->>B: Inserta la solicitud (pendiente)
   F->>A: POST /funcionario?/aprobar
-  A->>B: aprobar_solicitud(id)
+  A->>B: aprobar_solicitud(id, foto)
   B->>B: Marca aprobada y crea la casa
   C->>A: GET /catalogo
   A->>B: Lee los inmuebles disponibles
