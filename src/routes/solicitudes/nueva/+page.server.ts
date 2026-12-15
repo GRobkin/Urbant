@@ -4,6 +4,10 @@ import { crearSolicitud } from '#lib/server/datos.ts';
 import type { TipoInmueble } from '#lib/types.ts';
 import { esDepartamento, type Departamento } from '#lib/uruguay.ts';
 
+// Límites que entran en las columnas numeric de la base
+const PRECIO_MAXIMO = 999_999_999;
+const AREA_MAXIMA = 999_999;
+
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // POST /solicitudes/nueva  →  el cliente envía la solicitud de publicación de su casa
@@ -48,8 +52,8 @@ export const actions = {
 			errores.operacion = 'Elige venta o alquiler.';
 
 		const precio = Number(valores.precio);
-		if (!valores.precio || !Number.isFinite(precio) || precio <= 0)
-			errores.precio = 'El precio debe ser un número mayor que 0.';
+		if (!valores.precio || !Number.isFinite(precio) || precio < 1 || precio > PRECIO_MAXIMO)
+			errores.precio = 'El precio debe ser un número entre 1 y mil millones.';
 
 		const dormitorios = esTerreno ? 0 : Number(valores.dormitorios);
 		if (
@@ -66,7 +70,8 @@ export const actions = {
 			errores.banos = 'Indica entre 1 y 20 baños.';
 
 		const areaM2 = Number(valores.areaM2);
-		if (!Number.isFinite(areaM2) || areaM2 < 10) errores.areaM2 = 'La superficie mínima es 10 m².';
+		if (!Number.isFinite(areaM2) || areaM2 < 10 || areaM2 > AREA_MAXIMA)
+			errores.areaM2 = 'La superficie va de 10 a 999.999 m².';
 
 		// El número de autos solo se valida si el cliente marcó que tiene garaje
 		const conGaraje = valores.tieneGaraje && !esTerreno;
@@ -83,7 +88,7 @@ export const actions = {
 		}
 
 		// ---- Datos válidos: se guardan en memoria ----
-		const solicitud = crearSolicitud({
+		const solicitud = await crearSolicitud({
 			clienteNombre: valores.clienteNombre,
 			clienteEmail: valores.clienteEmail.toLowerCase(),
 			tipo: valores.tipo as TipoInmueble,

@@ -18,7 +18,20 @@ export function ubicacion(ciudad: string, departamento: string): string {
 
 /** Pide la foto al tamaño justo que se va a mostrar. */
 export function fotoEnTamano(url: string, ancho: number): string {
-	return `${url}?auto=format&fit=crop&w=${ancho}&q=75`;
+	// Las rutas relativas quedan como están
+	if (!URL.canParse(url)) return url;
+	const foto = new URL(url);
+	// Solo Unsplash entiende estos parámetros; las demás direcciones quedan como están
+	if (foto.hostname !== 'images.unsplash.com') return url;
+	foto.search = `?auto=format&fit=crop&w=${ancho}&q=75`;
+	return foto.href;
+}
+
+/** Devuelve la dirección si es una URL https de hasta 500 caracteres; si no, null. */
+export function urlDeFoto(texto: string): string | null {
+	if (!URL.canParse(texto)) return null;
+	const url = new URL(texto);
+	return url.protocol === 'https:' && url.href.length <= 500 ? url.href : null;
 }
 
 export const etiquetaTipo: Record<TipoInmueble, string> = {

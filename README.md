@@ -1,6 +1,40 @@
-# Inmobiliaria Urbant
+<div align="center">
 
-Aplicación web Full-Stack para una inmobiliaria, desarrollada con **SvelteKit** y **TypeScript**.
+<img src="docs/logo.png" alt="Logo de Urbant" width="360" />
+
+# Urbant
+
+Inmobiliaria web para publicar, revisar y buscar inmuebles en todo Uruguay.
+
+![SvelteKit](https://img.shields.io/badge/SvelteKit-3-FF3E00?logo=svelte&logoColor=white)
+![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Plataforma](https://img.shields.io/badge/plataforma-web-0E2A4F)
+
+</div>
+
+---
+
+## Índice
+
+1. [Sobre el proyecto](#sobre-el-proyecto)
+2. [Integrantes](#integrantes)
+3. [Alcance del sistema](#alcance-del-sistema)
+4. [Estado actual: Etapa 1](#estado-actual-etapa-1)
+5. [Cómo funciona](#cómo-funciona)
+6. [Arquitectura](#arquitectura)
+7. [Base de datos planificada](#base-de-datos-planificada-supabase--postgresql)
+8. [Cómo ejecutar](#cómo-ejecutar)
+9. [Comandos de uso diario](#comandos-de-uso-diario)
+10. [Pruebas y verificación](#pruebas-y-verificación)
+11. [Tecnologías](#tecnologías)
+
+---
+
+## Sobre el proyecto
+
+**Urbant** es una aplicación web Full-Stack para una inmobiliaria, desarrollada con **SvelteKit** y **TypeScript**.
 
 Los clientes envían solicitudes para publicar sus inmuebles (casas, apartamentos o terrenos). Los funcionarios de la inmobiliaria las revisan, las aprueban (el inmueble se publica en el catálogo) o las rechazan con un motivo que el cliente puede consultar.
 
@@ -39,6 +73,17 @@ En esta etapa los datos son **simulados en memoria** en el servidor ([src/lib/se
 
 Las páginas de login y registro ya tienen su formulario y validan los datos en el servidor, pero todavía no inician sesión ni crean cuentas: eso se conecta con Supabase Auth en la próxima etapa. La consulta de solicitudes del cliente y el área de funcionarios también llegan en próximas etapas.
 
+## Cómo funciona
+
+1. El cliente completa el formulario de `/solicitudes/nueva`.
+2. El servidor valida cada campo. Si hay errores, devuelve el formulario con los valores cargados y un mensaje por campo.
+3. Si todo es válido, la solicitud se guarda en memoria con estado `pendiente`.
+4. El catálogo muestra los inmuebles disponibles y aplica los filtros de la URL, así que cada búsqueda se puede compartir.
+
+## Arquitectura
+
+Los diagramas de la arquitectura están en [docs/arquitectura.md](docs/arquitectura.md).
+
 ### Rutas
 
 | Ruta                 | Descripción                                                                       | Flujo cliente-servidor                          |
@@ -49,7 +94,7 @@ Las páginas de login y registro ya tienen su formulario y validan los datos en 
 | `/login`             | Iniciar sesión                                                                    | **POST**: Form Action con validación            |
 | `/registro`          | Crear cuenta de cliente                                                           | **POST**: Form Action con validación            |
 
-Estructura principal:
+### Estructura de carpetas
 
 ```
 src/
@@ -148,13 +193,36 @@ npm install
 npm run dev -- --open
 ```
 
-Otros comandos:
+### Base de datos (Supabase)
+
+Sin configuración la aplicación usa datos de ejemplo en memoria. Para usar Supabase:
+
+1. Crear un proyecto en Supabase y ejecutar [supabase/schema.sql](supabase/schema.sql) en el SQL Editor.
+2. Copiar `.env.example` como `.env` y completar `SUPABASE_URL` y `SUPABASE_SECRET_KEY`.
+3. Reiniciar `npm run dev`.
+
+El área `/funcionario` permite aprobar y rechazar solicitudes, y editar o eliminar inmuebles. Como todavía no hay autenticación, solo responde en desarrollo local.
+
+## Comandos de uso diario
+
+| Comando           | Qué hace                                   |
+| ----------------- | ------------------------------------------ |
+| `npm run dev`     | Servidor de desarrollo con recarga en vivo |
+| `npm run check`   | Verificación de tipos (svelte-check)       |
+| `npm run lint`    | Revisa el formato con Prettier             |
+| `npm run format`  | Formatea todo el código con Prettier       |
+| `npm run build`   | Build de producción                        |
+| `npm run preview` | Sirve el build de producción en local      |
+
+## Pruebas y verificación
+
+Por ahora el proyecto no tiene pruebas automáticas. Antes de cada commit se corre:
 
 ```sh
-npm run check    # verificación de tipos (svelte-check)
-npm run build    # build de producción
-npm run format   # formatear con Prettier
+npm run check
 ```
+
+El comando no reporta errores ni advertencias. La validación de los formularios (login, registro y solicitud) se hace en el servidor con Form Actions.
 
 ## Tecnologías
 
